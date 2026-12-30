@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Piano Tuner</title>
+  <meta name="description" content="Tune all 88 keys of a piano with your phone or computer.">
+  <meta name="theme-color" content="#101614">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Piano Tuner">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<!-- Text comes from js/i18n.js: data-t fills an element, data-t-label its accessible name. -->
+<body data-state="idle">
+  <header>
+    <div class="title">
+      <h1 data-t="app"></h1>
+      <p id="progress"></p>
+    </div>
+    <button class="quiet" id="open-guide" data-t="guide"></button>
+    <button class="quiet" id="open-tools" data-t="tools"></button>
+    <button class="quiet" id="open-settings" data-t="settings"></button>
+  </header>
+
+  <main>
+    <section id="stage">
+      <canvas id="piano-view" data-t-label="pianoView"></canvas>
+      <p id="model-name"></p>
+      <p id="model-size" class="note-text"></p>
+      <form id="find">
+        <input id="find-query" type="search" maxlength="80" autocomplete="off" data-t-placeholder="findPlaceholder">
+        <button type="submit" data-t="findSearch"></button>
+        <button type="button" class="quiet" id="find-google" data-t="findGoogle"></button>
+      </form>
+      <div id="found" hidden></div>
+      <p id="find-status" class="note-text" role="status"></p>
+      <div id="models" role="group" data-t-label="chooseModel"></div>
+      <p id="turn-hint" class="note-text" data-t="turnPiano"></p>
+      <p id="view-failed" class="note-text" hidden data-t="viewFailed"></p>
+    </section>
+
+    <section id="welcome">
+      <p class="lead" data-t="lead"></p>
+      <button class="primary" id="start" data-t="start"></button>
+      <p id="due" hidden></p>
+      <p id="problem" role="alert" hidden></p>
+    </section>
+
+    <section class="card" id="measuring" hidden>
+      <p id="measuring-text" role="status"></p>
+      <div class="bar"><i id="measuring-bar"></i></div>
+      <button class="quiet" id="measuring-skip" data-t="skip"></button>
+      <button class="quiet" id="measuring-cancel" data-t="cancel"></button>
+    </section>
+
+    <section class="card alert" id="ask" hidden>
+      <p id="ask-text" role="alert"></p>
+      <button id="ask-no"></button>
+      <button id="ask-yes"></button>
+    </section>
+
+    <section class="card" id="guided" hidden>
+      <p><strong id="guided-title" role="status"></strong> <span id="guided-text"></span></p>
+      <button class="quiet" id="guided-stop" data-t="guidedStop"></button>
+      <span class="space"></span>
+      <button class="quiet" id="guided-back" data-t="back"></button>
+      <button id="guided-next" data-t="guidedNext"></button>
+    </section>
+
+    <section class="card" id="raising" hidden>
+      <p id="raising-text"></p>
+      <button class="quiet" id="raising-finish" data-t="raiseFinish"></button>
+    </section>
+
+    <section class="card" id="recording" hidden>
+      <p id="recording-text" role="status"></p>
+      <button class="quiet" id="recording-stop" data-t="recordStop"></button>
+    </section>
+
+    <section id="reading" hidden>
+      <div class="note" aria-hidden="true"><span id="note-letter"></span><span class="marks"><span id="note-sharp"></span><span id="note-octave"></span></span></div>
+      <div class="value">
+        <p class="cents"><span id="cents"></span> <small id="unit"></small></p>
+        <p id="hint" role="status"></p>
+        <p id="detail"></p>
+      </div>
+    </section>
+
+    <section id="gauge" hidden>
+      <canvas id="strobe" role="img"></canvas>
+      <div id="meter" aria-hidden="true"><i id="window"></i><i id="needle"></i></div>
+    </section>
+
+    <section id="controls" hidden>
+      <button id="prev" data-t-label="prev">‹</button>
+      <button id="mode" aria-pressed="true"></button>
+      <button id="next" data-t-label="next">›</button>
+      <button id="tone" data-t="playPitch"></button>
+      <button id="unison" aria-pressed="false" data-t="unison"></button>
+    </section>
+  </main>
+
+  <nav id="keyboard" data-t-label="keys"><div id="keys"></div></nav>
+
+  <dialog id="tools" aria-labelledby="tools-title">
+    <form method="dialog">
+      <h2 id="tools-title" tabindex="-1" autofocus data-t="tools"></h2>
+      <div class="group">
+        <label><span data-t="piano"></span><select id="piano"></select></label>
+        <label><span data-t="pianoName"></span><input id="piano-name" type="text" maxlength="60" autocomplete="off"></label>
+        <label><span data-t="model"></span><select id="piano-model"></select></label>
+        <div class="buttons">
+          <button type="button" id="piano-add" data-t="addPiano"></button>
+          <button type="button" class="quiet" id="piano-delete" data-t="deletePiano"></button>
+        </div>
+      </div>
+      <p id="tools-message" class="message" role="alert" hidden></p>
+      <div class="group list">
+        <button type="button" id="tool-guided"><b data-t="toolGuided"></b><span data-t="toolGuidedText"></span></button>
+        <button type="button" id="tool-raise"><b data-t="toolRaise"></b><span data-t="toolRaiseText"></span></button>
+        <button type="button" id="tool-report"><b data-t="toolReport"></b><span data-t="toolReportText"></span></button>
+        <button type="button" id="tool-finish"><b data-t="toolFinish"></b><span data-t="toolFinishText"></span></button>
+        <button type="button" id="tool-history"><b data-t="toolHistory"></b><span data-t="toolHistoryText"></span></button>
+        <button type="button" id="tool-record"><b data-t="toolRecord"></b><span data-t="toolRecordText"></span></button>
+      </div>
+      <button class="primary" data-t="done"></button>
+    </form>
+  </dialog>
+
+  <dialog id="report" class="wide" aria-labelledby="report-title">
+    <form method="dialog">
+      <h2 id="report-title" tabindex="-1" autofocus data-t="toolReport"></h2>
+      <div id="report-chart"></div>
+      <p id="report-stats"></p>
+      <div class="buttons no-print">
+        <button type="button" id="report-print" data-t="print"></button>
+        <button type="button" id="report-image" data-t="saveImage"></button>
+        <span class="space"></span>
+        <button class="primary" data-t="done"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="history" aria-labelledby="history-title">
+    <form method="dialog">
+      <h2 id="history-title" tabindex="-1" autofocus data-t="toolHistory"></h2>
+      <p id="history-empty" data-t="historyEmpty"></p>
+      <table id="history-table">
+        <thead><tr><th data-t="date"></th><th data-t="keysCount"></th><th data-t="pitchBefore"></th><th data-t="offAfter"></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="history-note" class="note-text" data-t="historyNote"></p>
+      <div class="buttons"><button type="button" id="calendar" data-t="calendar"></button></div>
+      <button class="primary" data-t="done"></button>
+    </form>
+  </dialog>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog">
+      <h2 id="settings-title" tabindex="-1" autofocus data-t="settings"></h2>
+
+      <h3 data-t="thisPiano"></h3>
+      <label><span id="a4-label"></span><input id="a4" type="number" inputmode="decimal" min="415" max="466" step="0.5"></label>
+      <label><span data-t="temperament"></span>
+        <select id="temperament">
+          <option value="equal" data-t="t_equal"></option>
+          <option value="werckmeister" data-t="t_werckmeister"></option>
+          <option value="kirnberger" data-t="t_kirnberger"></option>
+          <option value="vallotti" data-t="t_vallotti"></option>
+          <option value="meantone" data-t="t_meantone"></option>
+        </select>
+      </label>
+      <label><span data-t="stretch"></span>
+        <select id="stretch">
+          <option value="0" data-t="s0"></option>
+          <option value="0.7" data-t="s07"></option>
+          <option value="1" data-t="s1"></option>
+          <option value="1.3" data-t="s13"></option>
+        </select>
+      </label>
+      <details>
+        <summary data-t="adjust"></summary>
+        <p id="adjust-text" class="note-text"></p>
+        <div id="adjust"></div>
+        <button type="button" class="quiet" id="adjust-reset" data-t="reset"></button>
+      </details>
+      <div class="group">
+        <p id="piano-status"></p>
+        <div class="buttons">
+          <button type="button" id="measure" data-t="measureQuick"></button>
+          <button type="button" id="measure-full" data-t="measureFull"></button>
+          <button type="button" id="forget" class="quiet" data-t="forget"></button>
+        </div>
+      </div>
+      <div class="group" id="bias-group">
+        <p id="bias-text"></p>
+        <div class="buttons"><button type="button" class="quiet" id="bias-reset" data-t="biasReset"></button></div>
+      </div>
+      <div class="buttons"><button type="button" id="clear" class="quiet" data-t="clear"></button></div>
+
+      <h3 data-t="thisApp"></h3>
+      <label><span data-t="tolerance"></span>
+        <select id="tolerance"><option value="1"></option><option value="2"></option><option value="3"></option></select>
+      </label>
+      <label><span data-t="voice"></span><input id="voice" type="checkbox"></label>
+      <label><span data-t="theme"></span>
+        <select id="theme"><option value="dark" data-t="dark"></option><option value="light" data-t="light"></option><option value="auto" data-t="system"></option></select>
+      </label>
+      <label><span data-t="text"></span>
+        <select id="text"><option value="normal" data-t="normal"></option><option value="large" data-t="large"></option></select>
+      </label>
+      <label><span data-t="language"></span><select id="language"><option value="auto" data-t="system"></option></select></label>
+      <label><span data-t="names"></span>
+        <select id="names"><option value="auto" data-t="namesAuto"></option><option value="letters">C D E F G A B</option><option value="solfege">Do Re Mi Fa Sol La Si</option><option value="german">C D E F G A H</option></select>
+      </label>
+      <label><span data-t="remind"></span><select id="remind"><option value="0"></option><option value="6"></option><option value="12"></option></select></label>
+      <details>
+        <summary data-t="clock"></summary>
+        <p class="note-text" data-t="clockText"></p>
+        <label><span data-t="clockRef"></span><input id="clock-ref" type="number" inputmode="decimal" min="200" max="2000" step="0.01" value="440"></label>
+        <p id="clock-status" role="status"></p>
+        <div class="buttons">
+          <button type="button" id="clock-start" data-t="clockStart"></button>
+          <button type="button" class="quiet" id="clock-reset" data-t="reset"></button>
+        </div>
+      </details>
+      <div class="group">
+        <p data-t="backup"></p>
+        <div class="buttons">
+          <button type="button" id="export" data-t="exportData"></button>
+          <button type="button" id="import" data-t="importData"></button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden>
+        </div>
+        <p id="import-status" role="status"></p>
+      </div>
+      <button class="primary" data-t="done"></button>
+    </form>
+  </dialog>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <form method="dialog">
+      <h2 id="guide-title" tabindex="-1" autofocus data-t="gTitle"></h2>
+      <p data-t="gNeed"></p>
+      <ol>
+        <li><strong data-t="g1"></strong> <span data-t="g1t"></span></li>
+        <li><strong data-t="g2"></strong> <span data-t="g2t"></span></li>
+        <li><strong data-t="g3"></strong> <span data-t="g3t"></span></li>
+        <li><strong data-t="g4"></strong> <span data-t="g4t"></span></li>
+        <li><strong data-t="g5"></strong> <span data-t="g5t"></span></li>
+      </ol>
+      <h3 data-t="gRead"></h3>
+      <p data-t="gReadt"></p>
+      <h3 data-t="gBefore"></h3>
+      <p><strong data-t="gName"></strong> <span data-t="gNamet"></span></p>
+      <p data-t="gPin"></p>
+      <p data-t="gRaise"></p>
+      <button class="primary" data-t="done"></button>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

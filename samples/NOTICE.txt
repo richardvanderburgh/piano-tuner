@@ -1,0 +1,13 @@
+Piano samples
+
+These recordings are from the University of Iowa Musical Instrument Samples:
+a Steinway & Sons model B, recorded in 2001 by the Electronic Music Studios.
+https://theremin.music.uiowa.edu/MIS.html
+
+The University of Iowa states that the samples may be downloaded and used for
+any projects, without restrictions.
+
+Each file is one key, trimmed and converted to mono. samples/69.m4a is A4.
+Where a mezzo-forte recording was missing or was the wrong pitch, a quieter or
+louder recording of the same piano was used instead.
+The app shifts each recording so its pitch matches the tuning target.
