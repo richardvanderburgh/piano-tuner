@@ -27,7 +27,7 @@ Keep the Terminal window open while you use the app. The launcher needs `python3
 
 ## Use it on a phone
 
-Phone browsers only allow the microphone on `https://` pages. The hosted copy is at the address in the repository's GitHub Pages settings. Open it on the phone, allow the microphone, and add it to the home screen. After the first visit it also works offline.
+Phone browsers only allow the microphone on `https://` pages. Open https://richardvanderburgh.github.io/piano-tuner/ on the phone, allow the microphone, and add it to the home screen. After the first visit it also works offline. The code is public at https://github.com/richardvanderburgh/piano-tuner
 
 ## Documentation
 
