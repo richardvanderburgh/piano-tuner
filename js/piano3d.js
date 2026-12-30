@@ -291,7 +291,7 @@ export function mountPianoView(canvas) {
     center = box3.getCenter(new THREE.Vector3());
     const sphere = box3.getBoundingSphere(new THREE.Sphere());
     distance = sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2));
-    distance *= camera.aspect < 1.1 ? 0.98 : 0.86;
+    distance *= camera.aspect < 1.1 ? 1.18 : 1.08;
     ground.position.y = box3.min.y + 0.001;
   }
 

@@ -124,7 +124,7 @@ main {
 #piano-view {
   display: block;
   width: 100%;
-  height: clamp(200px, 32dvh, 340px);
+  height: clamp(180px, 26dvh, 280px);
   border-radius: 18px;
   background: var(--well);
   touch-action: none;
